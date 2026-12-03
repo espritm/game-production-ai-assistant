@@ -1,0 +1,126 @@
+"""Trusted hosted controller. Never checks out or executes pull-request code."""
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+SOURCE = "espritm/game-production-ai-assistant"
+CONTROL = "espritm/gpaa-unreal-builds"
+CONTEXT = "Unreal PR validation"
+
+
+def api(repository, path, token, body=None):
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repository}/{path}",
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json"},
+        method="GET" if body is None else "POST",
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = response.read()
+        return json.loads(data) if data else None
+
+
+def validate_pr(pr, expected_sha):
+    if not re.fullmatch(r"[0-9a-f]{40}", expected_sha):
+        raise ValueError("An exact reviewed head SHA is required.")
+    if pr["state"] != "open" or pr["draft"]:
+        raise ValueError("PR must be open and ready for review.")
+    if pr["base"]["repo"]["full_name"] != SOURCE or pr["base"]["ref"] not in ("main", "dev"):
+        raise ValueError("PR must target main or dev in the source repository.")
+    if pr["head"]["sha"] != expected_sha:
+        raise ValueError("PR changed since review; review the new commit before retrying.")
+    if pr["mergeable"] is not True or not re.fullmatch(r"[0-9a-f]{40}", pr.get("merge_commit_sha") or ""):
+        raise ValueError("PR merge result is unavailable or has conflicts.")
+    return pr["merge_commit_sha"], pr["base"]["sha"]
+
+
+def run_succeeded(run):
+    return run["status"] == "completed" and run["conclusion"] == "success"
+
+
+def summary(run, jobs):
+    lines = ["## Unreal validation", f"[Private build execution]({run['html_url']})",
+             f"Result: **{run['conclusion'] or run['status']}**", "", "| Job / check | Result |", "|---|---|"]
+    for job in jobs:
+        lines.append(f"| {job['name']} | {job['conclusion'] or job['status']} |")
+        for step in job.get("steps", []):
+            if not step["name"].startswith(("Set up", "Post ", "Complete job")):
+                lines.append(f"| ↳ {step['name']} | {step['conclusion'] or step['status']} |")
+    return "\n".join(lines) + "\n"
+
+
+def main(mode):
+    if os.environ.get("GITHUB_REF") != "refs/heads/main" and mode == "pr":
+        raise ValueError("PR validation must be dispatched from trusted main.")
+    dispatch_token = os.environ["BUILD_DISPATCH_TOKEN"]
+    source_token = os.environ["GITHUB_TOKEN"]
+    request_id = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+    source_run = f"https://github.com/{SOURCE}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+    sha = os.environ["SOURCE_SHA"]
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("Invalid source SHA.")
+    pr_number = os.environ.get("PR_NUMBER", "")
+    status_written = False
+
+    def status(state, description):
+        api(SOURCE, f"statuses/{sha}", source_token,
+            {"state": state, "context": CONTEXT, "description": description, "target_url": source_run})
+
+    try:
+        if mode == "pr":
+            if not re.fullmatch(r"[1-9][0-9]*", pr_number):
+                raise ValueError("Invalid PR number.")
+            pr = api(SOURCE, f"pulls/{pr_number}", source_token)
+            merge_sha, base_sha = validate_pr(pr, sha)
+            inputs = {"pr_number": pr_number, "source_sha": sha, "merge_sha": merge_sha,
+                      "base_sha": base_sha, "request_id": request_id}
+            workflow = "pr-validation.yml"
+            title = f"PR {pr_number} / {request_id}"
+            status("pending", "Reviewed commit: Unreal 5.6 / 5.8 build and tests requested")
+            status_written = True
+        elif mode == "release":
+            inputs = {"source_tag": os.environ["RELEASE_TAG"], "source_sha": sha, "request_id": request_id}
+            workflow = "release.yml"
+            title = f"Release {inputs['source_tag']} / {request_id}"
+        else:
+            raise ValueError("Unknown mode.")
+        api(CONTROL, f"actions/workflows/{workflow}/dispatches", dispatch_token,
+            {"ref": "main", "inputs": inputs})
+        print("Private validation requested; waiting for its actual result.", flush=True)
+        deadline = time.monotonic() + 105 * 60
+        run = None
+        while time.monotonic() < deadline:
+            if run is None:
+                runs = api(CONTROL, f"actions/workflows/{workflow}/runs?event=workflow_dispatch&per_page=100", dispatch_token)["workflow_runs"]
+                run = next((item for item in runs if item["display_title"] == title), None)
+            else:
+                run = api(CONTROL, f"actions/runs/{run['id']}", dispatch_token)
+            if run and run["status"] == "completed":
+                break
+            time.sleep(20)
+        if not run or run["status"] != "completed":
+            raise RuntimeError("Private execution timed out; inspect the runner before retrying.")
+        jobs = api(CONTROL, f"actions/runs/{run['id']}/jobs?per_page=100", dispatch_token)["jobs"]
+        with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as file:
+            file.write(summary(run, jobs))
+        if not run_succeeded(run):
+            raise RuntimeError("Private build/tests/publication failed. See the execution summary.")
+        if mode == "pr":
+            current_merge, current_base = validate_pr(api(SOURCE, f"pulls/{pr_number}", source_token), sha)
+            if (current_merge, current_base) != (merge_sha, base_sha):
+                raise RuntimeError("Base or merge result changed; rerun validation on the updated PR.")
+            status("success", "Unreal 5.6 / 5.8 builds and acceptance tests passed")
+        print("Private execution completed successfully.", flush=True)
+    except Exception:
+        if status_written:
+            status("failure", "Unreal validation failed or became stale; inspect the hosted workflow")
+        raise
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

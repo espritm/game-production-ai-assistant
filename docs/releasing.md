@@ -13,7 +13,7 @@ The dispatch token cannot modify the private build workflow. The release token i
 
 ## Create a release
 
-1. Merge reviewed changes through `dev` into `main`. Set `VersionName` in the plugin descriptor to the intended version and increment its integer `Version` before merging. Update release notes and Fab documents/media. No new features belong in the release preparation step.
+1. Validate the exact reviewed PR through **Validate Unreal PR**, then merge through `dev` into `main`. See [CI and Fab handoff](ci-and-fab.md). Set `VersionName` in the plugin descriptor to the intended version and increment its integer `Version` before merging. Update release notes and Fab documents/media. No new features belong in the release preparation step.
 2. From an up-to-date checkout of `main`:
 
    ```powershell
@@ -32,7 +32,7 @@ Downloads are on the source repository's Releases page. They remain accessible o
 
 ## Operations
 
-Build progress is in the private build repository's Actions page; the source job reports dispatch, not build completion. Failed builds publish no release. Failed uploads leave a draft for diagnosis/rerun. See local runner logs for detailed build failures; personal machine logs are not automatically published.
+The source job waits for the private execution and reports its final result, with a job/check summary linking the private Actions run. Failed builds publish no release. Failed uploads leave a draft for diagnosis/rerun. See local runner logs for detailed build failures; personal machine logs are not automatically published.
 
 The runner's Network Service account is retained. Do not grant it interactive-user credentials. Before approving new main code, review workflow/script changes with the same care as executable code. Keep the private build repository private and restrict its writers. If public untrusted native builds become necessary, provision a separate disposable build machine rather than reconnecting this runner to public PRs.
 
