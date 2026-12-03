@@ -15,10 +15,14 @@ permissions:
   contents: read
   pull-requests: read
   statuses: write
+concurrency:
+  group: native-pr-${{ inputs.pr_number }}
+  cancel-in-progress: false
 jobs:
   validate:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: trusted-ci
     timeout-minutes: 115
     steps:
       - name: Check out trusted controller only

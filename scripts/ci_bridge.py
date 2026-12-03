@@ -43,6 +43,34 @@ def run_succeeded(run):
     return run["status"] == "completed" and run["conclusion"] == "success"
 
 
+def required_checks_passed(jobs, mode):
+    expected = {"validate": {"Independently verify reviewed PR before assigning a private runner"}}
+    if mode == "pr":
+        steps = {"Build exact merge result", "Native tests on packaged plugin", "HTTP shutdown acceptance",
+                 "Startup and one-minute indexing acceptance", "Distribution policy negative tests"}
+        expected.update({f"UE {engine} build and acceptance": steps for engine in ("5.6", "5.8")})
+    else:
+        expected = {"validate": {"Verify tag and main ancestry without running source scripts"},
+                    "build-and-publish": {"Build and test both supported engines and assemble Fab dossier",
+                                          "Publish complete release after all tests pass"}}
+    for name, steps in expected.items():
+        matches = [job for job in jobs if job["name"] == name]
+        if len(matches) != 1 or matches[0]["conclusion"] != "success":
+            return False
+        results = {step["name"]: step["conclusion"] for step in matches[0].get("steps", [])}
+        if any(results.get(step) != "success" for step in steps):
+            return False
+    return True
+
+
+def read_pr(number, token):
+    for attempt in range(7):
+        pr = api(SOURCE, f"pulls/{number}", token)
+        if pr["mergeable"] is not None or attempt == 6:
+            return pr
+        time.sleep(5)
+
+
 def summary(run, jobs):
     lines = ["## Unreal validation", f"[Private build execution]({run['html_url']})",
              f"Result: **{run['conclusion'] or run['status']}**", "", "| Job / check | Result |", "|---|---|"]
@@ -66,52 +94,53 @@ def main(mode):
         raise ValueError("Invalid source SHA.")
     pr_number = os.environ.get("PR_NUMBER", "")
     status_written = False
+    status_shas = [sha]
+    run = None
 
     def status(state, description):
-        api(SOURCE, f"statuses/{sha}", source_token,
-            {"state": state, "context": CONTEXT, "description": description, "target_url": source_run})
+        for target in status_shas:
+            api(SOURCE, f"statuses/{target}", source_token,
+                {"state": state, "context": CONTEXT, "description": description, "target_url": source_run})
 
     try:
         if mode == "pr":
             if not re.fullmatch(r"[1-9][0-9]*", pr_number):
                 raise ValueError("Invalid PR number.")
-            pr = api(SOURCE, f"pulls/{pr_number}", source_token)
+            pr = read_pr(pr_number, source_token)
             merge_sha, base_sha = validate_pr(pr, sha)
+            status_shas = list(dict.fromkeys([sha, merge_sha]))
             inputs = {"pr_number": pr_number, "source_sha": sha, "merge_sha": merge_sha,
                       "base_sha": base_sha, "request_id": request_id}
             workflow = "pr-validation.yml"
-            title = f"PR {pr_number} / {request_id}"
             status("pending", "Reviewed commit: Unreal 5.6 / 5.8 build and tests requested")
             status_written = True
         elif mode == "release":
             inputs = {"source_tag": os.environ["RELEASE_TAG"], "source_sha": sha, "request_id": request_id}
             workflow = "release.yml"
-            title = f"Release {inputs['source_tag']} / {request_id}"
         else:
             raise ValueError("Unknown mode.")
-        api(CONTROL, f"actions/workflows/{workflow}/dispatches", dispatch_token,
-            {"ref": "main", "inputs": inputs})
+        dispatched = api(CONTROL, f"actions/workflows/{workflow}/dispatches", dispatch_token,
+                         {"ref": "main", "inputs": inputs, "return_run_details": True})
+        run_id = dispatched["workflow_run_id"]
         print("Private validation requested; waiting for its actual result.", flush=True)
         deadline = time.monotonic() + 105 * 60
-        run = None
         while time.monotonic() < deadline:
-            if run is None:
-                runs = api(CONTROL, f"actions/workflows/{workflow}/runs?event=workflow_dispatch&per_page=100", dispatch_token)["workflow_runs"]
-                run = next((item for item in runs if item["display_title"] == title), None)
-            else:
-                run = api(CONTROL, f"actions/runs/{run['id']}", dispatch_token)
+            run = api(CONTROL, f"actions/runs/{run_id}", dispatch_token)
             if run and run["status"] == "completed":
                 break
             time.sleep(20)
         if not run or run["status"] != "completed":
-            raise RuntimeError("Private execution timed out; inspect the runner before retrying.")
-        jobs = api(CONTROL, f"actions/runs/{run['id']}/jobs?per_page=100", dispatch_token)["jobs"]
+            with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as file:
+                file.write(f"## Outcome unknown\n[Private execution](https://github.com/{CONTROL}/actions/runs/{run_id})\n"
+                           "The controller timed out; the private run is NOT cancelled and may still publish. Inspect it before retrying.\n")
+            raise RuntimeError("Private execution outcome unknown; inspect it before retrying.")
+        jobs = api(CONTROL, f"actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs?per_page=100", dispatch_token)["jobs"]
         with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as file:
             file.write(summary(run, jobs))
-        if not run_succeeded(run):
+        if not run_succeeded(run) or not required_checks_passed(jobs, mode):
             raise RuntimeError("Private build/tests/publication failed. See the execution summary.")
         if mode == "pr":
-            current_merge, current_base = validate_pr(api(SOURCE, f"pulls/{pr_number}", source_token), sha)
+            current_merge, current_base = validate_pr(read_pr(pr_number, source_token), sha)
             if (current_merge, current_base) != (merge_sha, base_sha):
                 raise RuntimeError("Base or merge result changed; rerun validation on the updated PR.")
             status("success", "Unreal 5.6 / 5.8 builds and acceptance tests passed")

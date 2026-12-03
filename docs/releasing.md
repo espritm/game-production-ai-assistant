@@ -6,7 +6,7 @@ The source repository remains `espritm/game-production-ai-assistant`. The persis
 
 Create two separate **fine-grained** GitHub personal access tokens at https://github.com/settings/personal-access-tokens/new. Use selected repositories and an expiry date. Do not paste tokens into chat or commit them. Workflow/administration write permissions are not required.
 
-1. **Dispatch token:** select only `gpaa-unreal-builds`; repository permission **Actions: Read and write** (Metadata read is automatic). In the source repository Settings > Secrets and variables > Actions, save it as **BUILD_DISPATCH_TOKEN**.
+1. **Dispatch token:** select only `gpaa-unreal-builds`; repository permission **Actions: Read and write** (Metadata read is automatic). In the source repository Settings > Environments > trusted-ci, save it as **BUILD_DISPATCH_TOKEN**. The environment permits only main and protected version tags; remove any repository-level copy of this secret.
 2. **Release token:** select only `game-production-ai-assistant`; repository permission **Contents: Read and write**. In the private build repository Settings > Secrets and variables > Actions, save it as **SOURCE_RELEASE_TOKEN**. This permits reading the private source during preparation and uploading release assets later.
 
 The dispatch token cannot modify the private build workflow. The release token is not installed in public PR jobs. Checkout does not persist tokens in Git configuration. Rotate these tokens before expiry; a failed dispatch/build does not publish partial downloads.
@@ -48,3 +48,5 @@ Start-Service -Name 'actions.runner.espritm-gpaa-unreal-builds.GPAA_Private_Unre
 ```
 
 This retains the limited Network Service identity. The trusted workflow sets `-ExecutionPolicy Bypass` only for its PowerShell processes; it does not change machine execution policy. See [Microsoft's account naming requirement](https://learn.microsoft.com/windows/win32/services/networkservice-account).
+
+If the hosted controller times out, the private run is not cancelled and may still publish. Its outcome is unknown until checked in private Actions. Inspect that run before retrying; the source summary retains its link.

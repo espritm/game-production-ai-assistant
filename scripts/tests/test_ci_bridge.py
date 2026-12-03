@@ -63,17 +63,21 @@ class PRValidationTests(unittest.TestCase):
                 pr_reads.append(True)
                 return pr
             if path.startswith("statuses/"):
-                statuses.append(body["state"])
+                self.assertIn(path, (f"statuses/{self.sha}", f"statuses/{'b' * 40}"))
+                if path.endswith(self.sha):
+                    statuses.append(body["state"])
                 return {}
             if path.endswith("dispatches"):
                 self.assertEqual(body["inputs"]["merge_sha"], "b" * 40)
-                return None
+                self.assertTrue(body["return_run_details"])
+                return {"workflow_run_id": 12}
             run = {"id": 12, "display_title": "PR 1 / 123-1", "status": "completed",
-                   "conclusion": conclusion, "html_url": "https://example.invalid/build"}
+                   "conclusion": conclusion, "html_url": "https://example.invalid/build", "run_attempt": 1}
             if "/jobs?" in path:
-                return {"jobs": []}
-            if "/runs?" in path:
-                return {"workflow_runs": [run]}
+                self.assertIn("/attempts/1/jobs?", path)
+                return {"jobs": self.successful_jobs()}
+            if path == "actions/runs/12":
+                return run
             raise AssertionError(path)
 
         with tempfile.TemporaryDirectory() as folder:
@@ -87,6 +91,27 @@ class PRValidationTests(unittest.TestCase):
                 else:
                     bridge.main("pr")
         return statuses
+
+    def successful_jobs(self):
+        steps = ("Build exact merge result", "Native tests on packaged plugin", "HTTP shutdown acceptance",
+                 "Startup and one-minute indexing acceptance", "Distribution policy negative tests")
+        return [{"name": "validate", "conclusion": "success", "steps": [{
+                    "name": "Independently verify reviewed PR before assigning a private runner", "conclusion": "success"}]}] + [
+                {"name": f"UE {engine} build and acceptance", "conclusion": "success", "steps": [
+                    {"name": step, "conclusion": "success"} for step in steps]} for engine in ("5.6", "5.8")]
+
+    def test_missing_engine_or_skipped_acceptance_cannot_unlock_merge(self):
+        jobs = self.successful_jobs()
+        self.assertTrue(bridge.required_checks_passed(jobs, "pr"))
+        self.assertFalse(bridge.required_checks_passed(jobs[:-1], "pr"))
+        jobs[-1]["steps"][-1]["conclusion"] = "skipped"
+        self.assertFalse(bridge.required_checks_passed(jobs, "pr"))
+
+    def test_mergeability_is_retried_but_never_assumed_successful(self):
+        unresolved = copy.deepcopy(self.pr)
+        unresolved["mergeable"] = None
+        with patch.object(bridge, "api", side_effect=[unresolved, self.pr]), patch.object(bridge.time, "sleep"):
+            self.assertTrue(bridge.read_pr("1", "fixture")["mergeable"])
 
     def test_completed_private_failure_marks_required_status_failed(self):
         self.assertEqual(self.exercise_bridge("failure"), ["pending", "failure"])
