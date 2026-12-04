@@ -43,7 +43,7 @@ for x, title, subtitle in [(96, "SEARCH LOCALLY", "Code + asset metadata"), (690
     d.rounded_rectangle((x, 730, x+535, 895), radius=18, fill=PANEL)
     d.text((x+28, 760), title, font=font(26, True), fill=MINT)
     d.text((x+28, 814), subtitle, font=font(27), fill=WHITE)
-d.text((96, 635), "FREE PLUGIN  /  Cloud API usage billed separately", font=font(25, True), fill=MINT)
+d.text((96, 635), "FREE & OPEN SOURCE PLUGIN  /  Cloud API usage billed separately", font=font(25, True), fill=MINT)
 im.save(OUT / "01-cover.png", optimize=True)
 
 capture = OUT / "captures/prompt-v0.3.png"
