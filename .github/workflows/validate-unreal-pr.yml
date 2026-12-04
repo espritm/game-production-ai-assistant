@@ -1,0 +1,39 @@
+name: Validate Unreal PR
+run-name: Validate Unreal PR ${{ inputs.pr_number }}
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR number (review its code and build scripts before running on the private PC)
+        required: true
+        type: string
+      source_sha:
+        description: Exact reviewed PR HEAD SHA (40 characters; never a branch name)
+        required: true
+        type: string
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+concurrency:
+  group: native-pr-${{ inputs.pr_number }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: trusted-ci
+    timeout-minutes: 115
+    steps:
+      - name: Check out trusted controller only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate reviewed PR and await native build result
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUILD_DISPATCH_TOKEN: ${{ secrets.BUILD_DISPATCH_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: python scripts/ci_bridge.py pr

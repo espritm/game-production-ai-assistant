@@ -22,3 +22,5 @@ jobs:
       - name: Check native stderr handling on Windows PowerShell 5
         shell: powershell
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tests/publish-release.Tests.ps1
+      - name: Test hosted CI controller
+        run: python -m unittest discover -s scripts/tests -p test_ci_bridge.py

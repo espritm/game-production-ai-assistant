@@ -6,14 +6,14 @@ The source repository remains `espritm/game-production-ai-assistant`. The persis
 
 Create two separate **fine-grained** GitHub personal access tokens at https://github.com/settings/personal-access-tokens/new. Use selected repositories and an expiry date. Do not paste tokens into chat or commit them. Workflow/administration write permissions are not required.
 
-1. **Dispatch token:** select only `gpaa-unreal-builds`; repository permission **Actions: Read and write** (Metadata read is automatic). In the source repository Settings > Secrets and variables > Actions, save it as **BUILD_DISPATCH_TOKEN**.
+1. **Dispatch token:** select only `gpaa-unreal-builds`; repository permission **Actions: Read and write** (Metadata read is automatic). In the source repository Settings > Environments > trusted-ci, save it as **BUILD_DISPATCH_TOKEN**. The environment permits only main and protected version tags; remove any repository-level copy of this secret.
 2. **Release token:** select only `game-production-ai-assistant`; repository permission **Contents: Read and write**. In the private build repository Settings > Secrets and variables > Actions, save it as **SOURCE_RELEASE_TOKEN**. This permits reading the private source during preparation and uploading release assets later.
 
 The dispatch token cannot modify the private build workflow. The release token is not installed in public PR jobs. Checkout does not persist tokens in Git configuration. Rotate these tokens before expiry; a failed dispatch/build does not publish partial downloads.
 
 ## Create a release
 
-1. Merge reviewed changes through `dev` into `main`. Set `VersionName` in the plugin descriptor to the intended version and increment its integer `Version` before merging. Update release notes and Fab documents/media. No new features belong in the release preparation step.
+1. Validate the exact reviewed PR through **Validate Unreal PR**, then merge through `dev` into `main`. See [CI and Fab handoff](ci-and-fab.md). Set `VersionName` in the plugin descriptor to the intended version and increment its integer `Version` before merging. Update release notes and Fab documents/media. No new features belong in the release preparation step.
 2. From an up-to-date checkout of `main`:
 
    ```powershell
@@ -32,7 +32,7 @@ Downloads are on the source repository's Releases page. They remain accessible o
 
 ## Operations
 
-Build progress is in the private build repository's Actions page; the source job reports dispatch, not build completion. Failed builds publish no release. Failed uploads leave a draft for diagnosis/rerun. See local runner logs for detailed build failures; personal machine logs are not automatically published.
+The source job waits for the private execution and reports its final result, with a job/check summary linking the private Actions run. Failed builds publish no release. Failed uploads leave a draft for diagnosis/rerun. See local runner logs for detailed build failures; personal machine logs are not automatically published.
 
 The runner's Network Service account is retained. Do not grant it interactive-user credentials. Before approving new main code, review workflow/script changes with the same care as executable code. Keep the private build repository private and restrict its writers. If public untrusted native builds become necessary, provision a separate disposable build machine rather than reconnecting this runner to public PRs.
 
@@ -48,3 +48,5 @@ Start-Service -Name 'actions.runner.espritm-gpaa-unreal-builds.GPAA_Private_Unre
 ```
 
 This retains the limited Network Service identity. The trusted workflow sets `-ExecutionPolicy Bypass` only for its PowerShell processes; it does not change machine execution policy. See [Microsoft's account naming requirement](https://learn.microsoft.com/windows/win32/services/networkservice-account).
+
+If the hosted controller times out, the private run is not cancelled and may still publish. Its outcome is unknown until checked in private Actions. Inspect that run before retrying; the source summary retains its link.
