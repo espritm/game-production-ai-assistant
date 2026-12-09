@@ -1,0 +1,28 @@
+Features:
+- Local semantic search across C++ code, configuration files and Asset Registry metadata.
+- Open asset results in Unreal Editor and source files in the configured editor.
+- Local CPU AI chat or user-configured cloud AI, with streamed answers and references.
+- Guided local Quick Start, automatic project indexing and a session conversation panel.
+- Blueprints are searchable through metadata; Blueprint graph logic is not analyzed.
+
+Code Modules: GPAACore (Editor), GPAAInference (Editor), GPAAssistant (Editor).
+Number of C++ Classes: 27 (excluding tests and third-party libraries).
+Number of Blueprints: 0. No demo project or animation assets included.
+Supported Development Platform: Windows x64.
+Tested Unreal Engine Versions: 5.6.1 and 5.8.4. Select UE 5.6 and UE 5.8 only.
+Packaged-game runtime, macOS, Linux and local GPU generation are not supported.
+
+Required Unreal Engine dependency:
+SQLiteCore: the built-in Unreal Engine SQLiteCore plugin must be enabled. Game Production AI Assistant declares this dependency and enables it through its plugin descriptor. No separate SQLite installation is required. ICU and editor/platform modules are supplied by Unreal Engine.
+
+Bundled third-party components:
+ONNX Runtime 1.20.1 CPU, all-MiniLM-L6-v2 embeddings/vocabulary, llama.cpp/ggml b12284 CPU static libraries. Their licenses and notices are included under Source/ThirdParty.
+
+Local AI requirements:
+AVX2-capable CPU and sufficient available memory alongside Unreal Editor. Quick Start downloads approximately 1.04 GiB of Qwen2.5-Coder 1.5B Q4_K_M weights. The optional 7B model is approximately 4.36 GiB and requires more resources. Chat model weights are not bundled. Internet is required for downloads; local inference does not send prompts/project excerpts to an AI provider.
+
+Cloud AI requirements:
+Internet access, a user-supplied provider account and API key. Provider charges and data-handling terms apply. Cloud mode sends the question and selected project excerpts to the configured provider.
+
+Documentation: https://github.com/espritm/game-production-ai-assistant/blob/main/docs/native-user-guide.md
+Support: contact@maximeesprit.fr

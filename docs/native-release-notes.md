@@ -1,3 +1,12 @@
+# Game Production AI Assistant 0.3.1 — Fab packaging corrections
+
+- FabSource archives omit the additional product-wide root LICENSE file; third-party licenses and notices remain intact.
+- Additional packaged files are checked against Config/FilterPlugin.ini in both unpacked and ZIP distributions.
+- Fab technical information explicitly identifies the required built-in SQLiteCore plugin and is checked against enabled descriptor dependencies.
+- Regression fixtures reproduce missing dependency declarations, an unwanted root license and unfiltered extra files.
+- No inference, search, conversation or provider behavior changes in this patch.
+
+
 # Game Production AI Assistant 0.3.0 — Local AI beta
 
 - First-run Local/Cloud selection and guided local Quick Start with explicit progress, download verification and a test prompt.

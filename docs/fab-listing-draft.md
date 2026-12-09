@@ -1,6 +1,6 @@
-# Fab listing — Windows release 0.3.0
+# Fab listing — Windows release 0.3.1
 
-Prepared 20 November 2026. This is upload material, not a submitted or approved listing.
+Prepared 9 December 2026 for resubmission after the 6 December technical review. This is upload material, not a submitted or approved listing.
 
 ## Product fields
 
@@ -12,7 +12,7 @@ Prepared 20 November 2026. This is upload material, not a submitted or approved 
 - Platform: Windows x64
 - Engine versions: 5.6 and 5.8 only (validation targets 5.6.1 and 5.8.4)
 - Suggested tags: AI, Search, Editor, Productivity, C++, Assets, Assistant
-- Store license: select the appropriate live Fab option; MIT and third-party notices remain in the code packages.
+- Store license: use the applicable Fab license for the Fab distribution. The GitHub repository and Win64 downloads retain MIT for original code; FabSource omits an additional product-wide LICENSE. Third-party licenses/notices remain in both distributions.
 
 ## Short description
 
@@ -35,6 +35,8 @@ Answers stream into a conversation with user messages on the right. Enter sends,
 Answer quality depends directly on the selected model and available project context. Light favors a small download; a more capable model is recommended for stronger results if hardware/provider budget permits. Leading cloud models can outperform lightweight local models; advanced local installations can use more capable models. Always verify references and generated code.
 
 ## Technical information
+
+Copy the full text from `fab/technical-information.txt` into the actual portal Technical Information field. The required SQLiteCore dependency must appear there, not only in the description or third-party declaration.
 
 - Modules: GPAACore, GPAAInference, GPAAssistant; Editor only, Windows x64.
 - Bundled: ONNX Runtime 1.20.1 CPU (MIT), pinned MiniLM embeddings/vocabulary (Apache-2.0), native llama.cpp b12284 / ggml static CPU runtime (MIT), upstream notices.

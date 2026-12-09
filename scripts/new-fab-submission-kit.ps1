@@ -16,6 +16,8 @@ foreach($engine in $EngineVersions) {
         $name="GameProductionAIAssistant-native-v$Version-UE$engine-$variant.zip"
         $source=Join-Path $root ".gpaa\releases\$name"
         if(!(Test-Path -LiteralPath $source -PathType Leaf)) {throw "Missing release archive: $source"}
+        & (Join-Path $PSScriptRoot 'verify-native-layout.ps1') -PackagePath $source -FabSource:($variant -eq 'FabSource')
+        & (Join-Path $PSScriptRoot 'verify-fab-metadata.ps1')
         $zip=[IO.Compression.ZipFile]::OpenRead($source)
         try {
             $prefix=if($variant -eq 'FabSource'){'GameProductionAIAssistant/'}else{''}
@@ -25,7 +27,9 @@ foreach($engine in $EngineVersions) {
                 }
                 if($variant -eq 'FabSource' -and !$entry.FullName.StartsWith($prefix,[StringComparison]::Ordinal)) {throw 'Source ZIP must contain exactly one plugin folder.'}
             }
-            foreach($required in @('GameProductionAIAssistant.uplugin','Resources/Icon128.png','Docs/native-user-guide.txt','Docs/native-third-party-notices.md','LICENSE')) {
+            $requiredFiles = @('GameProductionAIAssistant.uplugin','Resources/Icon128.png','Docs/native-user-guide.txt','Docs/native-third-party-notices.md','Source/ThirdParty/OnnxRuntime/LICENSE','Source/ThirdParty/MiniLM/LICENSE','Source/ThirdParty/Llama/LICENSE','Source/ThirdParty/LocalModels/1.5B/LICENSE','Source/ThirdParty/LocalModels/7B/LICENSE')
+            if($variant -eq 'Win64') { $requiredFiles += 'LICENSE' }
+            foreach($required in $requiredFiles) {
                 if(!$zip.GetEntry($prefix+$required)) {throw "Missing $required in $name"}
             }
         } finally {$zip.Dispose()}
@@ -37,7 +41,8 @@ foreach($name in @('fab-listing-draft.md','fab-submission-readiness.md')) {
 }
 Copy-Item -LiteralPath (Join-Path $root 'docs\fab\third-party-declaration.md') -Destination $destination
 Copy-Item -LiteralPath (Join-Path $root 'scripts\native-dependencies.lock.json') -Destination $destination
-Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $destination
+Copy-Item -LiteralPath (Join-Path $root 'docs/fab/technical-information.txt') -Destination $destination
+Copy-Item -LiteralPath (Join-Path $root 'docs/fab/resubmission-0.3.1.md') -Destination $destination
 foreach($name in @('native-user-guide.md','native-user-guide.txt','native-third-party-notices.md','native-release-notes.md')) {
     Copy-Item -LiteralPath (Join-Path $root "docs\$name") -Destination $documentation
 }
@@ -51,8 +56,8 @@ foreach($file in (Get-ChildItem -LiteralPath (Join-Path $root 'docs\fab\media') 
 2. Use Media/01-cover.png, 02-in-editor.png and 03-local-and-cloud.png in that order.
 3. Upload the FabSource ZIP matching the intended Unreal version. The Win64 ZIPs are precompiled manual-install packages, not substitutes for source review. Each ZIP contains one plugin; do not upload this entire dossier as the Unreal plugin file.
 4. Select only Windows x64, UE 5.6 and UE 5.8. Do not select macOS, Linux, runtime/game support or untested engine versions.
-5. Complete the actual license and third-party/AI disclosures using the included inventory. Pricing is Free. Existing MIT and third-party notices must remain.
-6. Use the local documentation for upload or host it at an owner-approved public URL if requested. The repository is private; its links are not public customer/download links.
+5. Paste technical-information.txt into the technical information field, including the SQLiteCore dependency. Complete the actual license and third-party/AI disclosures using the inventory. Pricing is Free. FabSource has no product-wide LICENSE; preserve all Source/ThirdParty licenses/notices. GitHub source and binary downloads retain MIT for original code.
+6. Public documentation and immutable download URLs are available from the GitHub repository/releases. See resubmission-0.3.1.md for the owner portal steps and reviewer response.
 7. When Fab assigns an ID, fill the descriptor FabURL with the real listing URL, rebuild the source archive and rerun package verification. No placeholder URL is shipped.
 8. Review the listing preview with the owner before step 5 (submission). No listing, upload, public hosting, review submission or publication is performed by preparing this dossier.
 
