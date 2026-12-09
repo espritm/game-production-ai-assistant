@@ -17,7 +17,7 @@ foreach($engine in $EngineVersions) {
         $source=Join-Path $root ".gpaa\releases\$name"
         if(!(Test-Path -LiteralPath $source -PathType Leaf)) {throw "Missing release archive: $source"}
         & (Join-Path $PSScriptRoot 'verify-native-layout.ps1') -PackagePath $source -FabSource:($variant -eq 'FabSource')
-        & (Join-Path $PSScriptRoot 'verify-fab-metadata.ps1')
+        & (Join-Path $PSScriptRoot 'verify-fab-metadata.ps1') -PackagePath $source -FabSource:($variant -eq 'FabSource')
         $zip=[IO.Compression.ZipFile]::OpenRead($source)
         try {
             $prefix=if($variant -eq 'FabSource'){'GameProductionAIAssistant/'}else{''}

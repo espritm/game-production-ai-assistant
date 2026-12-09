@@ -3,7 +3,7 @@ param([Parameter(Mandatory=$true)][string] $PackagePath, [switch] $FabSource)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $resolved=(Resolve-Path -LiteralPath $PackagePath).Path.TrimEnd('\','/')
-& (Join-Path $PSScriptRoot 'verify-fab-metadata.ps1')
+& (Join-Path $PSScriptRoot 'verify-fab-metadata.ps1') -PackagePath $resolved
 $files=@(Get-ChildItem -LiteralPath $resolved -Recurse -File -Force)
 foreach ($directory in @('Config','Content','Resources','Source')) {
     if (-not (Test-Path -LiteralPath (Join-Path $resolved $directory) -PathType Container)) { throw "Missing native package directory: $directory" }

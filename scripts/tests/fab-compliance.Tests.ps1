@@ -54,6 +54,16 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = Join-Path $fixture 'FabSource.zip'
 [IO.Compression.ZipFile]::CreateFromDirectory($plugin, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
 & $layout -PackagePath $zip -FabSource
+& $metadata -PackagePath $zip -FabSource -TechnicalInformation $technical
+$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Update)
+try {
+    $oldEntry = $archive.Entries | Where-Object { $_.FullName.Replace('\','/') -eq 'GameProductionAIAssistant/GameProductionAIAssistant.uplugin' } | Select-Object -First 1
+    $oldEntry.Delete()
+    $entry = $archive.CreateEntry('GameProductionAIAssistant/GameProductionAIAssistant.uplugin')
+    $writer = [IO.StreamWriter]::new($entry.Open())
+    try { $writer.Write('{"Plugins":[{"Name":"PackagedOnlyDependency","Enabled":true}]}') } finally { $writer.Dispose() }
+} finally { $archive.Dispose() }
+Expect-Rejection { & $metadata -PackagePath $zip -FabSource -TechnicalInformation $technical } '*PackagedOnlyDependency*'
 $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Update)
 try { $null = $archive.CreateEntry('GameProductionAIAssistant/LICENSE') } finally { $archive.Dispose() }
 Expect-Rejection { & $layout -PackagePath $zip -FabSource } '*product-wide license*'
