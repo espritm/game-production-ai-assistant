@@ -1,4 +1,4 @@
-# Third-party declaration — 0.3.0
+# Third-party declaration — 0.3.1
 
 Publisher: Maxime ESPRIT. Free Windows x64 editor plugin. This inventory supports the publisher's live declaration; it is not an automatic approval.
 
@@ -13,7 +13,7 @@ Publisher: Maxime ESPRIT. Free Windows x64 editor plugin. This inventory support
 | Credential Manager, native dialogs and HTTPS | Windows / Unreal platform APIs | System/engine functionality | No separate installer; key storage, file selection and model transport |
 | Optional cloud AI endpoint | User-selected OpenAI Responses or compatible Chat Completions | Provider service terms | No entitlement, key or credits supplied; selected context sent only in Cloud mode |
 
-Original code retains MIT. Pinning and hashes are documented in scripts/native-dependencies.lock.json and native-third-party-notices.md. Retain full upstream notices in repackaged archives. Unknown user-selected GGUF files have their own licenses and compatibility requirements.
+Original code in the GitHub repository and Win64 downloads retains MIT. FabSource archives omit an additional product-wide license agreement; all third-party licenses/notices remain. Pinning and hashes are documented in scripts/native-dependencies.lock.json and native-third-party-notices.md. Retain full upstream notices in repackaged archives. Unknown user-selected GGUF files have their own licenses and compatibility requirements.
 
 The product was developed with AI assistance and contains pretrained search weights plus optional downloaded chat models and cloud generation. Branding/gallery layouts are procedural, not generative image output. The UI preview uses the compiled Slate widgets and an explicitly seeded example conversation; it does not pretend to be a fresh model evaluation. The screenshot includes no credential or real private project source. No demo project or third-party scene/animation assets are distributed.
 

@@ -6,7 +6,7 @@ Search code and asset metadata inside the editor. Generate answers with a downlo
 
 ## Current release scope
 
-- Native plugin **0.3.0 beta**, Windows x64, Unreal Engine **5.6 and 5.8**.
+- Native plugin **0.3.1 beta**, Windows x64, Unreal Engine **5.6 and 5.8**.
 - Local semantic search with bundled MiniLM embeddings; incremental SQLite project index.
 - Asset / Code scopes and opening results in the asset or source editor.
 - Local CPU generation using pinned llama.cpp and optional verified Qwen GGUF downloads.
@@ -52,7 +52,7 @@ Native build prerequisites: Windows, a supported Unreal installation, Visual Stu
 ```powershell
 ./scripts/package-native-plugin.ps1 -UnrealEngineRoot 'C:\Program Files\Epic Games\UE_5.8'
 ./scripts/test-native-plugin.ps1 -UnrealEngineRoot 'C:\Program Files\Epic Games\UE_5.8' `
-  -PackagePath .gpaa/releases/GameProductionAIAssistant-native-v0.3.0-UE5.8-Win64.zip -TestFilter GPAA
+  -PackagePath .gpaa/releases/GameProductionAIAssistant-native-v0.3.1-UE5.8-Win64.zip -TestFilter GPAA
 ```
 
 The automated suite covers retrieval, persistence/migration, streaming, credentials UI, request cancellation, setup reset, conversation geometry and no-cloud-fallback behavior. Optional real-model acceptance is separate; passing fixture tests is not a guarantee of semantic accuracy on every project.
@@ -77,3 +77,5 @@ Original project code is under [MIT](LICENSE), copyright 2026 Maxime Esprit. Thi
 Read the [native dependency inventory](docs/native-third-party-notices.md). Supported engine installations supply their own engine dependencies. Distribution of editor binaries must respect applicable Unreal terms.
 
 Support: **contact@maximeesprit.fr**. Please redact keys and private project content from reports.
+
+GitHub Win64 downloads include the original-code MIT license. FabSource submission archives omit an additional product-wide license agreement as requested by Fab review; they preserve all third-party licenses and notices. See [0.3.1 resubmission notes](docs/fab/resubmission-0.3.1.md).

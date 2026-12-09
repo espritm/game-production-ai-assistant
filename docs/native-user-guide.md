@@ -1,10 +1,12 @@
 # Game Production AI Assistant — User Guide
 
-Version 0.3.0 (beta). Publisher: Maxime ESPRIT. Support: contact@maximeesprit.fr.
+Version 0.3.1 (beta). Publisher: Maxime ESPRIT. Support: contact@maximeesprit.fr.
 
 A free Windows x64 editor plugin for local project search and a choice of local or cloud AI chat. The search model is included; local chat models are downloaded separately on request. No companion application, separate model download, .NET service or Ollama installation is required. Cloud API usage is charged separately by your provider.
 
 ## Compatibility and installation
+
+Requires the built-in Unreal Engine SQLiteCore plugin, enabled through the plugin descriptor. No separate SQLite installation is required.
 
 Validated engine versions: Unreal Engine 5.6.1 and 5.8.4 on Windows x64. Use the package matching your engine version. macOS, Linux and other engine versions are not advertised as supported in this release. This is an editor tool, not a packaged-game runtime feature.
 

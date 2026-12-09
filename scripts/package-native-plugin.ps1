@@ -11,7 +11,8 @@ $output=Join-Path $root '.gpaa\NativePackage'
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 foreach ($directory in @('Source','Config')) { Copy-Item -LiteralPath (Join-Path $root "plugin\$directory") -Destination $stage -Recurse }
 New-Item -ItemType Directory -Force -Path (Join-Path $stage 'Resources'),(Join-Path $stage 'Content'),(Join-Path $stage 'Docs') | Out-Null
-Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $stage
+# Fab distribution has no additional product-wide license agreement.
+# Third-party licenses remain inside Source/ThirdParty and are hash-verified.
 Copy-Item -LiteralPath (Join-Path $root 'plugin\Resources\Icon128.png') -Destination (Join-Path $stage 'Resources')
 foreach ($doc in @('native-user-guide.md','native-user-guide.txt','native-third-party-notices.md','native-release-notes.md')) { Copy-Item -LiteralPath (Join-Path $root "docs\$doc") -Destination (Join-Path $stage 'Docs') }
 $descriptor=Get-Content (Join-Path $root 'plugin\GameProductionAIAssistant.uplugin') -Raw | ConvertFrom-Json
@@ -36,8 +37,12 @@ foreach ($directory in @('Intermediate','Saved')) {
 }
 Get-ChildItem -LiteralPath $output -Recurse -File -Force | Where-Object { $_.Extension -in @('.pdb','.log') -or $_.Name -eq '.gitkeep' } | Remove-Item -Force
 Copy-Item -LiteralPath (Join-Path $stage 'Docs') -Destination $output -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $output -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $output 'Config'),(Join-Path $output 'Resources'),(Join-Path $output 'Content') | Out-Null
+Copy-Item -LiteralPath (Join-Path $stage 'Config/FilterPlugin.ini') -Destination (Join-Path $output 'Config/FilterPlugin.ini') -Force
+Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $output -Force
+# The GitHub binary download retains the project's MIT license; declare this
+# additional root file only in that distribution's filter, not in FabSource.
+Add-Content -LiteralPath (Join-Path $output 'Config/FilterPlugin.ini') -Value "`n/LICENSE" -Encoding UTF8
 & (Join-Path $PSScriptRoot 'verify-native-package.ps1') -PackagePath $stage -FabSource
 & (Join-Path $PSScriptRoot 'verify-native-package.ps1') -PackagePath $output
 Add-Type -AssemblyName System.IO.Compression.FileSystem

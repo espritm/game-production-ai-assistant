@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 3,
-  "VersionName": "0.3.0",
+  "Version": 4,
+  "VersionName": "0.3.1",
   "FriendlyName": "Game Production AI Assistant",
   "Description": "Local project search and local or cloud AI chat inside Unreal Editor. Windows x64; download a local model or configure a cloud provider.",
   "Category": "AI",
